@@ -107,14 +107,14 @@ function size(){const w=vw=innerWidth,h=vh=innerHeight-$('bar').offsetHeight+1;v
 addEventListener('resize',size);
 
 // ---- Laden mit echtem Fortschritt
-const files={'model.json':1326050,'lm_A.webp':451490,'lm_B.webp':484746,'lm_C.webp':646910,'pano.jpg':264046,'env.json':9936432,'lm_E.webp':1017636,'nav.json':0,'path.json':0};
+const files={'model.json':1326009,'lm_A.webp':452652,'lm_B.webp':484746,'lm_C.webp':646860,'pano.jpg':264046,'env.json':9936432,'lm_E.webp':1017636,'nav.json':0,'path.json':0};
 const total=Object.values(files).reduce((a,b)=>a+b,0); let got=0;
 const klein=matchMedia('(pointer:coarse)').matches; // Handys und Tablets bekommen kleinere Lichtbilder
 const PARTS={"env.json": 4, "leer.json": 1, "model.json": 1};
 async function get(f){if(!PARTS[f]) return load(f);
  const b=new Blob(await Promise.all(Array.from({length:PARTS[f]},(_,i)=>load(f.replace('.json','.'+i+'.bin')))));
  return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob()}
-async function load(f){const r=await fetch((klein?f.replace(/^(lm_\w+)\.webp/,'$1_m.webp'):f)+'?v=9'); if(!r.ok) throw Error(f+' '+r.status); const rd=r.body.getReader(), c=[];
+async function load(f){const r=await fetch((klein?f.replace(/^(lm_\w+)\.webp/,'$1_m.webp'):f)+'?v=10'); if(!r.ok) throw Error(f+' '+r.status); const rd=r.body.getReader(), c=[];
  for(;;){const {done,value}=await rd.read(); if(done) break; c.push(value); got+=value.length; $('lbar').style.width=Math.min(100,got/total*100)+'%'}
  return new Blob(c)}
 // Bilder bewusst ueber <img>: ImageBitmap-Texturen bleiben in manchen Safari-Versionen schwarz
