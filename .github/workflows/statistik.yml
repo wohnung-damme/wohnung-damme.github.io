@@ -1,0 +1,25 @@
+name: Statistik
+on:
+  schedule: [{cron: '17 * * * *'}]
+  workflow_dispatch:
+  push: {branches: [main], paths: ['.github/workflows/statistik.yml']}
+permissions: {contents: write}
+concurrency: statistik
+jobs:
+  zaehlen:
+    runs-on: ubuntu-latest
+    env: {GH_TOKEN: '${{ github.token }}', R: '${{ github.repository }}'}
+    steps:
+      - name: Zaehldateien anlegen, falls sie fehlen
+        run: |
+          mkdir z && for k in handy computer minute leer; do echo "Zaehldatei $k" > z/$k.txt; done
+          gh release view zaehler -R $R >/dev/null 2>&1 || gh release create zaehler z/*.txt -R $R -t "Zaehler" -n "Kleine Dateien, mit denen die Aufrufe der Webseite gezaehlt werden."
+      - name: Stand festhalten
+        run: |
+          git clone -q --depth 1 -b statistik https://x-access-token:$GH_TOKEN@github.com/$R s 2>/dev/null || { git init -q s; git -C s checkout -q -b statistik; git -C s remote add origin https://x-access-token:$GH_TOKEN@github.com/$R; echo '[]' > s/statistik.json; }
+          gh api repos/$R/releases/tags/zaehler --jq '[.assets[]|{(.name|rtrimstr(".txt")):.download_count}]|add' > jetzt.json
+          cat jetzt.json
+          jq -c --slurpfile n jetzt.json --arg t "$(date -u +%Y-%m-%dT%H:%MZ)" 'if length>0 and .[-1].n==$n[0] then . else .+[{t:$t,n:$n[0]}] end' s/statistik.json > neu.json
+          cmp -s neu.json s/statistik.json && exit 0
+          mv neu.json s/statistik.json; cd s; git config user.name Statistik; git config user.email noreply@github.com
+          git add -A; git commit -q -m "Stand"; git push -q origin statistik
