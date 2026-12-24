@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wohnung 5 in Damme</title>
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Wohnung 5 in Damme: 3D-Rundgang">
+<meta property="og:description" content="3 Zimmer, 64,98 m², Obergeschoss. Selbst durch die Wohnung gehen.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wohnung-damme.github.io/">
+<meta property="og:image" content="https://wohnung-damme.github.io/vorschau.jpg">
+<meta name="description" content="Begehbarer 3D-Rundgang durch Wohnung 5, Neubau in Damme: 3 Zimmer, 64,98 m².">
+<style>
+/* Klinkerrot der Fassade als einziger Akzent, sonst Weiss auf dem Bild */
+:root{color-scheme:light;--ink:#211a18;--paper:#fffdfb;--brick:#8f3a2c;--line:#e4dcd6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#d9d3cc;color:var(--ink);font:16px/1.4 "Figtree",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:8px}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+#view{position:fixed;left:0;top:0;width:100%;display:block;touch-action:none;cursor:grab}
+#view.drag{cursor:grabbing}
+</style>
+
+</head><body>
+<canvas id="view" tabindex="0" aria-label="3D-Ansicht der Wohnung. Pfeiltasten zum Gehen und Drehen."></canvas>
+
+<style>
+header{position:fixed;left:16px;top:16px;background:var(--paper);padding:12px 18px 12px 16px;border-radius:10px;max-width:calc(100% - 32px)}
+h1{margin:0;font-size:24px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+header p{margin:4px 0 0;font-size:15px}
+#modes{position:fixed;right:16px;top:16px;display:flex;gap:8px}
+#modes button{background:var(--paper);padding:0 16px;font-weight:600}
+#modes button[aria-pressed=true]{background:var(--brick);color:#fff}
+#modes button:hover:not([aria-pressed=true]),#rooms button:hover:not([aria-current=true]){background:#f1e8e2}
+</style>
+<header><h1>Wohnung 5</h1><p>Obergeschoss, Damme. 3 Zimmer, 64,98 m²</p></header>
+<div id="modes"><button id="tour" aria-pressed="false">Geführter Rundgang</button><button id="top" aria-pressed="false">Von oben</button><button id="leer" aria-pressed="false">Möbel ausblenden</button></div>
+
+<style>
+#map{position:fixed;right:16px;bottom:100px;width:168px;height:240px;background:var(--paper);border-radius:10px;cursor:pointer}
+#hint{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;font-size:15px;text-align:center;transition:opacity .4s;pointer-events:none;width:max-content;max-width:calc(100% - 32px)}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);padding:8px 16px 8px}
+#rooms{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+#rooms button{flex:1 0 auto;background:none;padding:4px 14px;font-weight:600;line-height:1.2;white-space:nowrap}
+#rooms small{display:block;font-weight:400;font-size:14px}
+#rooms button[aria-current=true]{background:var(--brick);color:#fff}
+#bar a{color:var(--brick);white-space:nowrap;-webkit-user-select:auto}#bar p{margin:4px 0 0;font-size:13px;text-align:center;color:#5d524d}
+@media(max-width:760px){
+ header{left:12px;top:12px;padding:10px 14px}h1{font-size:20px}header p{font-size:14px}
+ #modes{left:12px;right:12px;top:92px;flex-wrap:wrap}#modes button{padding:0 14px;font-size:15px}
+ #map{width:98px;height:140px;right:12px;bottom:108px}#hint{bottom:auto;top:200px}
+ #bar{padding:6px 8px}#bar p{line-height:1.25}
+}
+@media(max-height:480px){#map{display:none}#bar p{font-size:12px;margin:0}}
+</style>
+<canvas id="map" aria-label="Grundriss mit aktueller Position"></canvas>
+<div id="hint" role="status"></div>
+<div id="bar"><div id="rooms"></div><p>Fliesen nach Baustand. Möbel und Holzböden sind Beispiele, die Umgebung ist nachgebaut (Lage nach Luftbild, LGLN 2026, CC BY 4.0). <a href="impressum.html">Impressum und Datenschutz</a></p></div>
+
+<style>
+#load{position:fixed;inset:0;background:var(--brick);color:#fff;display:grid;place-content:center;gap:14px;text-align:left;transition:opacity .6s}
+#load b{font-size:44px;line-height:1.05;letter-spacing:-.02em}
+#load i{display:block;height:4px;width:min(320px,70vw);background:#ffffff40}#load i span{display:block;height:100%;width:0;background:#fff}
+#load.off{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div id="load"><b>Wohnung 5</b><span id="ltext">Räume werden geladen</span><i><span id="lbar"></span></i></div>
+
+<script>addEventListener('error',e=>{if(/WebGL/i.test(e.message||''))document.getElementById('ltext').textContent='Dieser Browser zeigt keine 3D-Grafik an. Bitte in Safari, Chrome oder Firefox auf einem anderen Gerät öffnen.'});</script>
+<script type="importmap">{"imports":{"three":"./three.module.min.js","three/addons/loaders/GLTFLoader.js":"./GLTFLoader.js","three/addons/controls/OrbitControls.js":"./OrbitControls.js","three/addons/objects/Reflector.js":"./Reflector.js"}}</script>
+<script type="module">
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {Reflector} from 'three/addons/objects/Reflector.js';
+const $=i=>document.getElementById(i), view=$('view'), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// Koordinaten: x nach rechts, y nach oben im Grundriss, z Hoehe (Meter). In three: (x, z, -y)
+const V=(x,y,z)=>new T.Vector3(x,z,-y);
+// Raum: [Standpunkt x,y, Blickziel x,y,z, Flaeche laut Grundriss]
+const ROOMS={
+ 'Flur':[.7,3.72,4,3.72,1.35,'8,38'],'Büro':[2.36,2.35,1.3,.2,1.0,'8,13'],'Schlafen':[4.2,2.2,5.9,.9,.95,'12,12'],
+ 'Bad':[5.95,3.62,7.6,4.3,.95,'5,61'],'HWR':[3.45,5.0,2.3,5.9,1.0,'3,35'],
+ 'Wohnen/Kochen':[4.8,6.5,6.7,10.6,1.1,'24,54'],'Balkon':[4.98,13.0,7.2,13.7,.95,'5,69']};
+const EYE=1.55;
+let nav,path,mode='walk',pos={x:.7,y:3.72},yaw=0,pitch=-.05,room='',route=null,goal=null,turn=null,tt=0,dirty=2,doorA=0,open=false,envs={},mats=[],bg=null;const plain=new T.Color(0xcfc7bf);
+
+T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',`vec3 CustomToneMapping( vec3 color ) {
+ color = AgXToneMapping( clamp( color, 0.0, 200.0 ) );
+ vec3 s = pow( max( color, vec3( 0.0 ) ), vec3( 0.4545 ) ); s = ( s - 0.5 ) * 1.13 + 0.5;
+ s = mix( vec3( dot( s, vec3( 0.213, 0.715, 0.072 ) ) ), s, 1.14 );
+ return pow( clamp( s, 0.0, 1.0 ), vec3( 2.2 ) ); }`);
+const LIGHT='vec3 lmq = min( lightMapTexel.rgb * lightMapTexel.rgb, vec3( 0.972 ) ); vec3 lightMapIrradiance = ( 0.3 * lmq / ( 1.0 - lmq ) ) * lightMapIntensity';
+const lit=(src,tint='')=>src.replace('vec3 lightMapIrradiance = lightMapTexel.rgb * lightMapIntensity',LIGHT+tint);
+const R=new T.WebGLRenderer({canvas:view,antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(devicePixelRatio,2)); R.toneMapping=T.CustomToneMapping; R.toneMappingExposure=1.62;
+const S=new T.Scene(), cam=new T.PerspectiveCamera(60,1,.04,400), oc=new T.PerspectiveCamera(38,1,.5,200), orbit=new OrbitControls(oc,view);
+orbit.enabled=false; orbit.enablePan=false; orbit.minDistance=8; orbit.maxDistance=30; orbit.maxPolarAngle=1.25; orbit.addEventListener('change',()=>dirty=2);
+let door; const above=[], sets={}; let leer=false;
+
+let vw=1,vh=1;
+function size(){const w=vw=innerWidth,h=vh=innerHeight-$('bar').offsetHeight+1;view.style.height=h+'px';R.setSize(w,h,false);for(const c of [cam,oc]){c.aspect=w/h}cam.fov=w<h?78:62;oc.fov=w<h?60:38;cam.updateProjectionMatrix();oc.updateProjectionMatrix();drawMap();dirty=3}
+addEventListener('resize',size);
+
+// ---- Laden mit echtem Fortschritt
+const files={'model.json':1326050,'lm_A.webp':451490,'lm_B.webp':484746,'lm_C.webp':646910,'pano.jpg':264046,'env.json':9936432,'lm_E.webp':1017636,'nav.json':0,'path.json':0};
+const total=Object.values(files).reduce((a,b)=>a+b,0); let got=0;
+const klein=matchMedia('(pointer:coarse)').matches; // Handys und Tablets bekommen kleinere Lichtbilder
+const PARTS={"env.json": 4, "leer.json": 1, "model.json": 1};
+async function get(f){if(!PARTS[f]) return load(f);
+ const b=new Blob(await Promise.all(Array.from({length:PARTS[f]},(_,i)=>load(f.replace('.json','.'+i+'.bin')))));
+ return new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).blob()}
+async function load(f){const r=await fetch((klein?f.replace(/^(lm_\w+)\.webp/,'$1_m.webp'):f)+'?v=9'); if(!r.ok) throw Error(f+' '+r.status); const rd=r.body.getReader(), c=[];
+ for(;;){const {done,value}=await rd.read(); if(done) break; c.push(value); got+=value.length; $('lbar').style.width=Math.min(100,got/total*100)+'%'}
+ return new Blob(c)}
+// Bilder bewusst ueber <img>: ImageBitmap-Texturen bleiben in manchen Safari-Versionen schwarz
+async function tex(blob,flip=false){const m=new Image(),u=URL.createObjectURL(blob);await new Promise((a,b)=>{m.onload=a;m.onerror=()=>b(Error('Bild'));m.src=u});const t=new T.Texture(m);t.flipY=flip;t.colorSpace=T.SRGBColorSpace;t.needsUpdate=true;return t}
+
+async function bauen(json,lm){
+ const g=await new GLTFLoader().parseAsync(await json.text(),'./'), neu=[], two=['Blatt','Gardine','Leinen','Papier','Petrol','Salbei','Terrakotta','Keramik','Edelstahl'], cache={};
+ const ms=[]; g.scene.traverse(o=>{if(o.isMesh) ms.push(o)});
+ for(const o of ms){
+  let p=o; while(p.parent&&p.parent!==g.scene) p=p.parent; const grp=p.name[0], src=o.material, key=grp+src.name;
+  if(p.name.startsWith('Glas')){o.material=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.05,depthWrite:false,fog:false});continue}
+  if(src.name==='Spiegel'){o.visible=false;continue}
+  const at=grp==='O'||grp==='D'?'C':grp;
+  if(!cache[key]){const m=src.clone(); m.side=two.includes(src.name)?T.DoubleSide:T.FrontSide; m.lightMap=lm[at]; m.lightMapIntensity=Math.PI; m.dithering=true; m.fog=false; if(src.name==='Klinker') m.color.setRGB(.74,.81,.78); if(/RAL|Anthrazit/.test(src.name)){m.color.r*=1.09;m.color.b*=.94} m.envMapIntensity=src.metalness>.5?1.25:.55;
+   if(m.map) m.map.anisotropy=8;
+   m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <lights_fragment_maps>',lit(T.ShaderChunk.lights_fragment_maps,' * vec3( 0.965, 1.0, 1.06 )')
+     .replace('iblIrradiance += getIBLIrradiance( geometryNormal );','')).replace('#include <opaque_fragment>','outgoingLight = clamp( outgoingLight, vec3( 0.0 ), vec3( 60.0 ) );\n#include <opaque_fragment>')};
+   cache[key]=m; neu.push(m)}
+  o.material=cache[key]; if(p.name.startsWith('Oben')||src.name==='Decke') above.push(o);
+ }
+ // Tuer zum HWR bekommt einen Drehpunkt
+ const D=g.scene.children.find(c=>c.name==='D'), dr=new T.Group(); dr.position.copy(V(3.836,4.385,0)); S.add(g.scene); g.scene.add(dr); g.scene.updateMatrixWorld(true); dr.attach(D);
+ return {g:g.scene,mats:neu,door:dr,envs:{}}
+}
+// Glanzlichter: je Raum eine Umgebungsaufnahme
+function glanz(set){
+ const pm=new T.PMREMGenerator(R), vis=above.map(o=>o.visible); above.forEach(o=>o.visible=true); above.mir.forEach(m=>m.visible=false);
+ for(const [k,x,y] of [['Wohnen/Kochen',5.6,8.2],['Flur',3.2,3.7],['Bad',6.9,4.0],['Schlafen',4.6,1.5],['Büro',1.5,1.9],['HWR',3.3,5.3]]){
+  const rt=new T.WebGLCubeRenderTarget(128,{type:T.HalfFloatType}), cc=new T.CubeCamera(.05,300,rt); cc.position.copy(V(x,y,1.5)); S.add(cc); cc.update(R,S); set.envs[k]=pm.fromCubemap(rt.texture).texture; S.remove(cc); rt.dispose()}
+ above.mir.forEach(m=>m.visible=true); above.forEach((o,i)=>o.visible=vis[i]); set.envs.Balkon=set.envs['Wohnen/Kochen'];
+}
+// Moebel aus- und einblenden: die leere Wohnung ist ein eigenes Modell mit eigenem Licht und wird erst bei Bedarf geladen
+let laedt=false;
+async function moebel(weg){
+ if(laedt||weg===leer) return; const B=$('leer');
+ if(!sets.leer){laedt=true; B.textContent='Wird geladen'; try{
+   const n=['leer.json','lm_LA.webp','lm_LB.webp','lm_LC.webp','nav_leer.json'], b=await Promise.all(n.map(get)), l={};
+   for(const [i,k] of ['A','B','C'].entries()){const t=await tex(b[i+1]); t.channel=1; t.anisotropy=4; t.colorSpace=T.NoColorSpace; l[k]=t}
+   const a0=above.length, q=await bauen(b[0],l); q.nav=JSON.parse(await b[4].text()); above.slice(a0).forEach(o=>o.visible=mode!=='top');
+   if(window.__licht==='einfach') q.mats.forEach(m=>m.lightMap=null);
+   const bgTop=S.background; sets.voll.g.visible=false; glanz(q); sets.leer=q; q.g.visible=false; sets.voll.g.visible=true;
+  }catch(e){console.error(e); laedt=false; B.textContent='Möbel ausblenden'; hint('Die leere Wohnung konnte nicht geladen werden. Bitte noch einmal versuchen.',5000); return} laedt=false}
+ sets.voll.nav??=nav; leer=weg; const z=sets[weg?'leer':'voll']; sets.voll.g.visible=!weg; sets.leer.g.visible=weg; mats=z.mats; envs=z.envs; door=z.door; door.rotation.y=doorA; nav=z.nav; reach=null; route=goal=turn=null;
+ if(!free(pos.x,pos.y)){const c=near(pos.x,pos.y,2); if(c) pos=mid(...c)}
+ B.setAttribute('aria-pressed',weg); B.textContent=weg?'Möbel einblenden':'Möbel ausblenden'; room=''; where(); dirty=3;
+}
+$('leer').onclick=()=>moebel(!leer);
+
+async function boot(){
+ const n=Object.keys(files), b=await Promise.all(n.map(get)), F=Object.fromEntries(n.map((k,i)=>[k,b[i]]));
+ nav=JSON.parse(await F['nav.json'].text()); path=JSON.parse(await F['path.json'].text());
+ const lm={}; for(const k of 'ABCE'){const t=await tex(F['lm_'+k+'.webp']); t.channel=1; t.anisotropy=4; t.colorSpace=T.NoColorSpace; lm[k]=t}
+ bg=await tex(F['pano.jpg'],true); bg.wrapS=T.RepeatWrapping;
+ S.background=plain;
+ let set=sets.voll=await bauen(F['model.json'],lm); mats=set.mats; door=set.door; envs=set.envs;
+ // Umgebung: Aussenlicht ist fest berechnet, Laub traegt seine Helligkeit je Blatt in den Eckpunktfarben
+ const OUT=1.12, u=await new GLTFLoader().parseAsync(await F['env.json'].text(),'./'), em={}; u.scene.traverse(o=>{if(!o.isMesh) return; const s=o.material, leaf=s.name.startsWith('L ');
+  if(!em[s.name]){const m=em[s.name]=new T.MeshBasicMaterial({map:s.map,vertexColors:leaf,side:leaf&&s.name!=='L Rinde'?T.DoubleSide:T.FrontSide});
+   m.color.copy(leaf?new T.Color(2,2,2):s.color).multiplyScalar(OUT);
+   if(m.map) m.map.anisotropy=8;
+   if(leaf&&s.name!=='L Rinde'){m.alphaTest=.45;m.alphaToCoverage=true;m.color.multiplyScalar(.74);if(s.name==='L Wald'){m.map.wrapS=m.map.wrapT=T.ClampToEdgeWrapping;m.map.needsUpdate=true}
+    // Blattdeckung bleibt auch in der Ferne erhalten (kleine Mip-Stufen haben zu wenig Alpha)
+    m.onBeforeCompile=p=>{p.fragmentShader=p.fragmentShader.replace('#include <alphatest_fragment>','vec2 lx=dFdx(vMapUv)*float(textureSize(map,0).x), ly=dFdy(vMapUv)*float(textureSize(map,0).y); diffuseColor.a*=1.0+max(0.0,0.5*log2(max(dot(lx,lx),dot(ly,ly))))*0.42;\n#include <alphatest_fragment>')}}
+   if(s.name==='U Busch') m.color.multiplyScalar(3)
+   if(!leaf){m.lightMap=lm.E;m.lightMapIntensity=Math.PI;m.onBeforeCompile=p=>{p.fragmentShader=p.fragmentShader.replace('reflectedLight.indirectDiffuse += lightMapTexel.rgb * lightMapIntensity * RECIPROCAL_PI;','vec3 lmq = min( lightMapTexel.rgb * lightMapTexel.rgb, vec3( 0.972 ) ); reflectedLight.indirectDiffuse += ( 0.3 * lmq / ( 1.0 - lmq ) ) * lightMapIntensity * RECIPROCAL_PI;')}}}
+  if(!leaf&&!aussen.includes(em[s.name])) aussen.push(em[s.name]); o.material=em[s.name]; if(!leaf) o.geometry.deleteAttribute('color')});
+ const sky=new T.Mesh(new T.SphereGeometry(390,64,40),new T.MeshBasicMaterial({map:bg,side:T.BackSide,fog:false,depthWrite:false})); sky.material.color.setScalar(OUT); sky.rotation.y=0; sky.renderOrder=-1; u.scene.add(sky);
+ S.fog=new T.Fog(new T.Color().setRGB(.80,.86,.91),70,520);
+ S.add(u.scene); above.push(u.scene);
+ // Spiegel
+ for(const [x,y,z,w,h,ry] of [[2.02,4.362,1.2,.58,1.48,0],[7.45,3.103,1.5,.784,.784,Math.PI]]){
+  const r=new Reflector(new T.PlaneGeometry(w,h),{textureWidth:1024,textureHeight:1024,color:0xc4c6c6,multisample:4}); r.position.copy(V(x,y,z)); r.rotation.y=ry; set.g.add(r); above.mir=(above.mir||[]).concat(r)}
+ glanz(set);
+ $('rooms').append(...Object.entries(ROOMS).map(([k,r])=>{const e=document.createElement('button');e.dataset.r=k;e.innerHTML=`${k}<small>${r[5]} m²</small>`;e.onclick=()=>visit(k);return e}));
+ size(); where(); pruefen(); room=''; where(); look(...ROOMS.Flur.slice(2,5)); requestAnimationFrame(loop); $('load').classList.add('off');
+ hint(matchMedia('(pointer:coarse)').matches?'Boden antippen, um hinzugehen. Wischen, um dich umzusehen.':'Auf den Boden klicken, um hinzugehen. Ziehen, um dich umzusehen.',9000);
+ window.__ready=true;
+}
+// Selbsttest: ist ein Raum fast schwarz, werden nacheinander Glanzlichter und Lichtbilder ersetzt
+let useEnv=true; const aussen=[]; window.__licht='normal';
+function messen(){const W=48,H=32,t=new T.WebGLRenderTarget(W,H),c=new T.PerspectiveCamera(70,W/H,.05,300),b=new Uint8Array(W*H*4);let min=1;(above.mir||[]).forEach(m=>m.visible=false);
+ for(const [k,x,y,a,e] of [['Flur',.7,3.72,4,3.72],['Wohnen/Kochen',4.8,6.5,6.7,10.6],['Schlafen',4.2,2.2,5.9,.9]]){mats.forEach(m=>{m.envMap=useEnv?envs[k]:null;m.needsUpdate=true});c.position.copy(V(x,y,1.5));c.lookAt(V(a,e,1.2));R.setRenderTarget(t);R.clear();R.render(S,c);R.readRenderTargetPixels(t,0,0,W,H,b);let s=0;for(let i=0;i<b.length;i+=4)s+=(b[i]+b[i+1]+b[i+2])/765;min=Math.min(min,s/(W*H))}
+ R.setRenderTarget(null);t.dispose();(above.mir||[]).forEach(m=>m.visible=true);return min}
+function pruefen(){try{if((window.__hell=messen())>.06)return;useEnv=false;window.__licht='ohne Glanz';if((window.__hell=messen())>.06)return;
+ window.__licht='einfach';mats.forEach(m=>{m.lightMap=null;m.needsUpdate=true});aussen.forEach(m=>{m.lightMap=null;m.color.multiplyScalar(.8);m.needsUpdate=true});S.add(new T.HemisphereLight(0xffffff,0xb9aa98,3.2));const d=new T.DirectionalLight(0xfff2e0,1.2);d.position.set(4,8,-6);S.add(d)}catch(e){console.error(e)}}
+view.addEventListener('webglcontextlost',e=>{e.preventDefault();hint('Die Grafik wurde unterbrochen. Bitte die Seite neu laden.',60000)});
+let ht; function hint(t,ms){$('hint').textContent=t;$('hint').style.opacity=1;clearTimeout(ht);ht=setTimeout(()=>$('hint').style.opacity=0,ms)}
+
+// ---- Wege
+const cell=(x,y)=>[Math.floor((x-nav.ox)/nav.cell),Math.floor((y-nav.oy)/nav.cell)], mid=(i,j)=>({x:nav.ox+(i+.5)*nav.cell,y:nav.oy+(j+.5)*nav.cell}), ok=(i,j)=>nav.rows[j]?.[i]==='1', free=(x,y)=>ok(...cell(x,y));
+function near(x,y,max=1.3){const [a,b]=cell(x,y);let best=null,d=(max/nav.cell)**2;const n=Math.ceil(max/nav.cell);for(let j=-n;j<=n;j++)for(let i=-n;i<=n;i++){const q=i*i+j*j;if(q<d&&ok(a+i,b+j)&&seen(a+i,b+j)){d=q;best=[a+i,b+j]}}return best}
+let reach=null; function seen(i,j){if(!reach){reach=new Set();const s=cell(.8,3.6),q=[s];reach.add(s+'');while(q.length){const [a,b]=q.pop();for(const [c,d] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=[a+c,b+d];if(ok(...n)&&!reach.has(n+'')){reach.add(n+'');q.push(n)}}}}return reach.has(i+','+j)}
+function sight(a,b){const L=Math.hypot(b.x-a.x,b.y-a.y),n=Math.ceil(L/.03);for(let k=0;k<=n;k++)if(!free(a.x+(b.x-a.x)*k/n,a.y+(b.y-a.y)*k/n))return false;return true}
+function find(to){const s=near(pos.x,pos.y),W=nav.nx;if(!s)return null;const id=c=>c[1]*W+c[0],from=new Map([[id(s),-1]]),dist=new Map([[id(s),0]]),open=[[0,s]],end=id(to);
+ while(open.length){let m=0;for(let k=1;k<open.length;k++)if(open[k][0]<open[m][0])m=k;const [,c]=open.splice(m,1)[0],ci=id(c);if(ci===end)break;
+  for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){if(!i&&!j)continue;const n=[c[0]+i,c[1]+j];if(!ok(...n)||(i&&j&&!(ok(c[0]+i,c[1])&&ok(c[0],c[1]+j))))continue;const g=dist.get(ci)+Math.hypot(i,j),ni=id(n);if(g<(dist.get(ni)??1e9)-1e-6){dist.set(ni,g);from.set(ni,ci);open.push([g+Math.hypot(n[0]-to[0],n[1]-to[1]),n])}}}
+ if(!from.has(end))return null;const p=[];for(let c=end;c!==-1;c=from.get(c))p.unshift(mid(c%W,Math.floor(c/W)));
+ const o=[{...pos}];let k=0;while(k<p.length-1){let e=p.length-1;while(e>k+1&&!sight(k?p[k]:p[0],p[e]))e--;o.push(p[e]);k=e}if(p.length===1)o.push(p[0]);return o}
+function go(x,y,after,max){const c=near(x,y,max);if(!c)return false;const r=find(c);if(!r)return false;setMode('walk');goal=mid(...c);turn=after||null;if(calm){pos={...goal};if(after)look(...after);turn=null;where();dirty=2;return true}route=r.slice(1);return true}
+function visit(k){const r=ROOMS[k];go(r[0],r[1],r.slice(2,5))}
+function angles(x,y,z){return [Math.atan2(y-pos.y,x-pos.x),Math.atan2(z-EYE,Math.hypot(x-pos.x,y-pos.y))]}
+function look(...t){[yaw,pitch]=angles(...t);dirty=2}
+const inHWR=p=>p&&p.x>2.1&&p.x<4&&p.y>4.45&&p.y<6.35;
+function where(){let k=pos.y>12?'Balkon':'';for(const [n,p] of Object.entries(nav.rooms)){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>pos.y)!==(p[j][1]>pos.y)&&pos.x<(p[j][0]-p[i][0])*(pos.y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;if(c)k=n}
+ if(k&&k!==room){room=k;for(const m of mats)m.envMap=useEnv?envs[k]:null;mats.forEach(m=>{if(!m.userData.e){m.needsUpdate=true;m.userData.e=1}});for(const b of $('rooms').children){const on=b.dataset.r===k;b.setAttribute('aria-current',on);if(on)$('rooms').scrollTo({left:b.offsetLeft-innerWidth/2+b.offsetWidth/2,behavior:calm?'auto':'smooth'})}}}
+
+// ---- Modi
+function setMode(m){if(m===mode)return;mode=m;route=turn=goal=null;const t=m==='top';orbit.enabled=t;above.forEach(o=>o.visible=!t);$('top').setAttribute('aria-pressed',t);$('tour').setAttribute('aria-pressed',m==='tour');$('top').textContent=t?'Zurück':'Von oben';$('tour').textContent=m==='tour'?'Rundgang anhalten':'Geführter Rundgang';$('map').style.visibility=t?'hidden':'';
+ if(t){orbit.target.copy(V(4.1,5.6,0));oc.position.copy(V(9.5,-7.5,20));orbit.update();hint('Ziehen zum Drehen. Einen Raum anklicken, um ihn zu betreten.',6000)}dirty=3}
+$('top').onclick=()=>setMode(mode==='top'?'walk':'top');
+$('tour').onclick=()=>{if(mode==='tour'){setMode('walk');return}setMode('tour');tt=0};
+
+// ---- Eingaben
+const rc=new T.Raycaster(); let dn=null,keys={};
+view.addEventListener('pointerdown',e=>{view.focus({preventScroll:true});dn={x:e.clientX,y:e.clientY,yaw,pitch,m:0,id:e.pointerId};view.setPointerCapture(e.pointerId);view.classList.add('drag')});
+view.addEventListener('pointermove',e=>{if(!dn||e.pointerId!==dn.id)return;const dx=e.clientX-dn.x,dy=e.clientY-dn.y;dn.m=Math.max(dn.m,Math.hypot(dx,dy));if(mode==='top'||dn.m<6)return;if(mode==='tour')setMode('walk');turn=null;if(route)route.free=true;const k=cam.fov*Math.PI/180/vh*1.25;yaw=dn.yaw+dx*k;pitch=Math.max(-1.2,Math.min(1.1,dn.pitch+dy*k));dirty=2});
+const up=e=>{if(!dn||e.pointerId!==dn.id)return;const c=dn.m<6&&e.type==='pointerup';dn=null;view.classList.remove('drag');if(c)tap(e.clientX,e.clientY)};
+view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+function tap(cx,cy){rc.setFromCamera(new T.Vector2(cx/vw*2-1,1-cy/vh*2),mode==='top'?oc:cam);const h=rc.intersectObjects(S.children.filter(c=>c.visible),true).find(h=>h.object.visible&&h.object.material.opacity!==.05);if(!h)return;const x=h.point.x,y=-h.point.z;
+ if(mode==='top'){const f=h.point.y<1.2?h.point:null;for(const [k,p] of Object.entries(nav.rooms)){const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);if(k!=='Flur'&&x>Math.min(...xs)&&x<Math.max(...xs)&&y>Math.min(...ys)&&y<Math.max(...ys)&&(k!=='Wohnen/Kochen'||y>5.2)){enter(k);return}}enter(y>12?'Balkon':'Flur');return}
+ let o=h.object,d=false;while(o){if(o===door)d=true;o=o.parent}
+ if(d&&!inHWR(pos)){visit('HWR');return}
+ if(!go(x,y,null,h.point.y<.1?.9:1.3))hint('Dort kommt man nicht hin.',1800)}
+function enter(k){const r=ROOMS[k];setMode('walk');pos={x:r[0],y:r[1]};look(...r.slice(2,5));where()}
+addEventListener('keydown',e=>{if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;const k=e.key.toLowerCase();if(/^(arrow.*|[wasdqe])$/.test(k)&&!e.ctrlKey&&!e.metaKey){keys[k]=1;e.preventDefault();if(mode!=='top'){setMode('walk');route=turn=goal=null}}if(k==='escape'&&mode!=='walk')setMode('walk')});
+addEventListener('keyup',e=>delete keys[e.key.toLowerCase()]);addEventListener('blur',()=>keys={});
+
+// ---- Grundriss-Karte
+const M=$('map'),mx=M.getContext('2d');let ms=1;const mp=(x,y)=>[(x+.3)*ms+mo[0],(14.2-y)*ms+mo[1]];let mo=[0,0];
+function drawMap(){if(!nav)return;const w=M.clientWidth,h=M.clientHeight,d=Math.min(devicePixelRatio,2);if(!w)return;if(M.width!==w*d){M.width=w*d;M.height=h*d}mx.setTransform(d,0,0,d,0,0);mx.clearRect(0,0,w,h);ms=Math.min((w-16)/8.7,(h-16)/14.5);mo=[(w-8.7*ms)/2,(h-14.5*ms)/2];
+ const all={...nav.rooms,Balkon:[[3.93,12.42],[7.53,12.42],[7.53,14],[3.93,14]]};for(const [k,p] of Object.entries(all)){mx.beginPath();p.forEach((q,i)=>mx[i?'lineTo':'moveTo'](...mp(...q)));mx.closePath();mx.fillStyle=k===room?'#e9c3b6':'#eee7e1';mx.fill();mx.strokeStyle='#211a18';mx.lineWidth=k==='Balkon'?.75:1.5;mx.stroke()}
+ const [x,y]=mp(pos.x,pos.y);mx.fillStyle='#8f3a2c55';mx.beginPath();mx.moveTo(x,y);mx.arc(x,y,w*.15,-yaw-.5,-yaw+.5);mx.fill();mx.fillStyle='#8f3a2c';mx.beginPath();mx.arc(x,y,w>120?5:4,0,7);mx.fill()}
+M.onclick=e=>{const b=M.getBoundingClientRect();go((e.clientX-b.left-mo[0])/ms-.3,14.2-(e.clientY-b.top-mo[1])/ms,null,1.5)};
+
+// ---- Bildschleife
+const wrap=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; let last=0,vf=0;
+// Leere, helle Raeume etwas abblenden, wie es das Auge auch tut
+const blende=()=>leer?({HWR:.95,Flur:1.32,Bad:1.45}[room]||1.62):1.62;
+function step(dt){
+ const bz=blende(),be=R.toneMappingExposure;if(Math.abs(bz-be)>.004){R.toneMappingExposure=be+(bz-be)*(calm?1:Math.min(1,dt*3));dirty=2}
+ if(mode==='tour'){tt+=dt*path.fps;const n=path.p.length-1;if(tt>=n){tt=n;setMode('walk')}const i=Math.min(n-1,Math.floor(tt)),f=tt-i,a=path.p[i],b=path.p[i+1];pos={x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f};yaw=a[2]+(b[2]-a[2])*f;pitch=a[3]+(b[3]-a[3])*f;dirty=2;where()}
+ else if(mode==='walk'){
+  if(route&&route.length){let s=1.7*dt;while(s>0&&route.length){const q=route[0],d=Math.hypot(q.x-pos.x,q.y-pos.y);if(d<=s){pos={...q};s-=d;route.shift()}else{pos.x+=(q.x-pos.x)/d*s;pos.y+=(q.y-pos.y)/d*s;s=0}}
+   if(route.length&&!route.free){const q=route[0],e=route[1],d=Math.hypot(q.x-pos.x,q.y-pos.y),t=e&&d<.5?e:q;const a=wrap(Math.atan2(t.y-pos.y,t.x-pos.x)-yaw);if(d>.15||e){yaw+=a*Math.min(1,dt*4);pitch+=(-.06-pitch)*Math.min(1,dt*3)}}
+   if(!route.length)route=null;dirty=2;where()}
+  else if(turn){const [a,b]=angles(...turn),d=wrap(a-yaw),k=Math.min(1,dt*4);yaw+=d*k;pitch+=(b-pitch)*k;if(Math.abs(d)<.004)turn=null;dirty=2}
+  const f=(keys.arrowup||keys.w?1:0)-(keys.arrowdown||keys.s?1:0),s=(keys.d?1:0)-(keys.a?1:0),r=(keys.arrowleft||keys.q?1:0)-(keys.arrowright||keys.e?1:0);
+  if(r){yaw+=r*dt*1.7;dirty=2}
+  if(f||s){const v=1.7*dt/Math.hypot(f,s),dx=(Math.cos(yaw)*f+Math.sin(yaw)*s)*v,dy=(Math.sin(yaw)*f-Math.cos(yaw)*s)*v;if(free(pos.x+dx,pos.y+dy)){pos.x+=dx;pos.y+=dy}else if(free(pos.x+dx,pos.y))pos.x+=dx;else if(free(pos.x,pos.y+dy))pos.y+=dy;dirty=2;where()}}
+ const want=mode!=='tour'&&(inHWR(pos)||inHWR(goal)||(pos.x>3&&pos.x<3.95&&pos.y>3.95&&pos.y<4.6))?1.46:0;if(Math.abs(want-doorA)>.002){doorA+=(want-doorA)*(calm?1:Math.min(1,dt*5));door.rotation.y=doorA;dirty=2}
+}
+function draw(){cam.position.copy(V(pos.x,pos.y,EYE));cam.rotation.set(pitch,yaw-Math.PI/2,0,'YXZ');R.render(S,mode==='top'?oc:cam);drawMap()}
+function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000||0);last=t;if(window.__stop)return;step(dt);if(dirty>0){dirty--;draw()}}
+let sc2; const shot=()=>{sc2??=Object.assign(document.createElement('canvas'),{width:1920,height:1080});const c=sc2.getContext('2d');c.filter=getComputedStyle(view).filter;c.imageSmoothingQuality='high';c.drawImage(view,0,0,1920,1080);return sc2.toDataURL('image/jpeg',.95)};
+window.__t={moebel,size:(w,h)=>{vw=w;vh=h;R.setPixelRatio(1);R.setSize(w,h,false);for(const c of [cam,oc]){c.aspect=w/h}},frame:i=>{const a=path.p[i];pos={x:a[0],y:a[1]};yaw=a[2];pitch=a[3];cam.fov=59;cam.updateProjectionMatrix();where();draw();return shot()},above:(p,t)=>{S.background=plain;above.forEach(o=>o.visible=false);(above.mir||[]).forEach(m=>m.visible=true);oc.fov=30;oc.position.copy(V(...p));oc.lookAt(V(...t));oc.updateProjectionMatrix();R.render(S,oc);const u=shot();above.forEach(o=>o.visible=true);return u},set:(x,y,...l)=>{setMode('walk');pos={x,y};look(...l);where();R.toneMappingExposure=blende();draw()},draw,step,setMode,visit,find,get pos(){return pos},get room(){return room},go};
+boot().catch(e=>{console.error(e);$('ltext').textContent='Der Rundgang konnte nicht geladen werden. Bitte die Seite neu laden.'});
+</script>
+</body></html>
