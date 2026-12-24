@@ -3,7 +3,7 @@
 <style>body{margin:0;background:#fffdfb;color:#211a18;font:17px/1.5 system-ui,sans-serif}main{max-width:660px;margin:0 auto;padding:28px 20px 64px}h1{font-size:30px;line-height:1.15;margin:0 0 20px}h2{font-size:20px;margin:36px 0 10px}#z{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:20px 24px}#z b{display:block;font-size:36px;line-height:1.1;font-variant-numeric:tabular-nums}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td{padding:7px 0;border-bottom:1px solid #e4dcd6}td:last-child{text-align:right;width:56px}td:only-child{text-align:left;width:auto}td:nth-child(2){width:50%}td i{display:block;height:12px;background:#8f3a2c;border-radius:2px}p{color:#5d524d;font-size:15px}</style></head><body><main>
 <h1>Besuche auf der Webseite</h1><div id="z"></div>
 <h2>Nach Tagen</h2><table id="t"></table><h2>Nach Uhrzeit</h2><table id="u"></table>
-<p id="s"></p><p>Gezählt werden Aufrufe, keine Personen: Wer die Seite zweimal öffnet, zählt zweimal. Namen oder IP-Adressen werden nicht erfasst. Damit eure eigenen Aufrufe nicht mitzählen, öffnet ihr den Rundgang über <a href="./?intern">diesen Link</a>.</p>
+<p id="s"></p><p>Gezählt werden Aufrufe, keine Personen: Wer die Seite zweimal öffnet, zählt zweimal. Namen oder IP-Adressen werden nicht erfasst. Damit eure eigenen Aufrufe nicht mitzählen, öffnet ihr den Rundgang über <a href="./?intern">diesen Link</a>.</p><p><a href="impressum.html">Impressum und Datenschutz</a></p>
 </main><script>
 const R='wohnung-damme/wohnung-damme.github.io',$=i=>document.getElementById(i),G=n=>(n.handy||0)+(n.computer||0);
 (async()=>{let h=[];try{h=await(await fetch(`https://raw.githubusercontent.com/${R}/statistik/statistik.json?`+Date.now())).json()}catch{}
