@@ -14,6 +14,10 @@ jobs:
         run: |
           mkdir z && for k in handy computer minute leer; do echo "Zaehldatei $k" > z/$k.txt; done
           gh release view zaehler -R $R >/dev/null 2>&1 || gh release create zaehler z/*.txt -R $R -t "Zaehler" -n "Kleine Dateien, mit denen die Aufrufe der Webseite gezaehlt werden."
+      - name: Zaehldateien fuer Wohnung 4 ergaenzen
+        run: |
+          da=$(gh api repos/$R/releases/tags/zaehler --jq '[.assets[].name]|join(" ")')
+          for k in handy4 computer4 minute4 leer4; do case " $da " in *" $k.txt "*) ;; *) echo "Zaehldatei $k" > $k.txt; gh release upload zaehler $k.txt -R $R;; esac; done
       - name: Stand festhalten
         run: |
           git clone -q --depth 1 -b statistik https://x-access-token:$GH_TOKEN@github.com/$R s 2>/dev/null || { git init -q s; git -C s checkout -q -b statistik; git -C s remote add origin https://x-access-token:$GH_TOKEN@github.com/$R; echo '[]' > s/statistik.json; }
